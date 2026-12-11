@@ -254,7 +254,7 @@ function editView(){
   <div class="row"><div style="flex:1"><label>Mode</label><select id="pMode"><option ${editing&&editing.mode==='Exam'?'selected':''}>Exam</option><option>Class</option><option>Review</option></select></div><div style="flex:1"><label>End Date</label><input id="pDate" type="date" value="${editing?editing.target:'2027-01-08'}"></div></div>
   <label>Difficulty</label><select id="pDiff"><option>Moderate</option><option>Easy</option><option>Hard</option></select>
   <label>Prompt — What should your schedule do?</label><textarea id="pPrompt">${esc(prompt)}</textarea>
-  <textarea id="pTopics" placeholder="e.g. evaluating with messy inputs, domain with fractions, factoring">${''}</textarea>
+  <label>Topics — Enter a comma-separated list</label><textarea id="pTopics" placeholder="e.g. evaluating with messy inputs, domain with fractions, factoring">${''}</textarea>
   <button class="btn small" style="margin-top:10px" onclick="addTopicsFromInput()">Add topics</button>
   <div id="topicList">${topics.map((t,i)=>`<div class="topicrow"><span><b>${esc(t.clean)}</b> • ${esc(t.level)}${t.detail?' — '+esc(t.detail):''}${t.raw&&t.raw.toLowerCase()!==t.clean.toLowerCase()?` • <span class="muted small">You typed: '${esc(t.raw)}'</span>`:''}</span><button onclick="S.editTopics.splice(${i},1);save();render()">✕</button></div>`).join('')||'<p class="muted small" style="margin-top:10px">No topics yet — type some above and click Add topics.</p>'}</div>
   <label>Preferred Channels (comma-separated, optional)</label><input id="pChannels" type="text" value="${esc(channels)}">

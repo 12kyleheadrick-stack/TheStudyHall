@@ -33,13 +33,49 @@ input[type=range]{width:100%;accent-color:var(--accent)}input[type=color]{width:
 <header><div class="head"><div class="logo" onclick="go('dashboard')" style="cursor:pointer" title="Back to Dashboard">TheStudyHall <small>Smart Study Planner</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="go('dashboard')">Dashboard</button><button class="btn" onclick="go('settings')">Settings</button><button class="btn primary" onclick="newPlan()">+ Add Plan</button></div></div></header>
 <main class="shell"><div id="app"></div></main>
 <script>
-let S=JSON.parse(localStorage.getItem('ths_v5')||'null');
+let S=null; try{ S=JSON.parse(localStorage.getItem('ths_v5')||'null'); }catch(e){ S=null; }
 if(!S){
   let topicsRaw=["evaluating with messy inputs","difference quotient","domain with fractions","even/odd/neither","composition and decomposition","inverse functions","transformations","working with 1/n factors","solving polynomial/rational/radical equations","fraction/exponent manipulation","absolute value","rewriting radicals as powers","exponential functions","ln vs. log10 vs. e","unit circle values and special angles","area of a triangle with trig","solving systems/simultaneous equations","inequalities and sign charts","quadratic formula/completing the square","setting up one-variable models","lines","area/volume/surface area","pythagorean theorem","distance formula","summation formulas","expanding binomials inside riemann sums","limit algebra at infinity","reading graphs","finding intercepts and zeros","piecewise functions","modeling from tables/word problems","derivatives"];
   S={subjects:[{id:'s1',name:'Algebra Prep for Calc 2',mode:'Exam',difficulty:'Moderate',prompt:'I just finished calc 1 and I passed but I struggled with the algebra throughout calc 1 and I have calc 2 coming up and I want to be prepared for it by January 8th. Create a schedule that teaches me the algebraic concepts and foundations and also near the end gives me some derivative practice.',target:'2027-01-08',created:'2026-12-10',topics:topicsRaw.map(norm),preferredChannels:['Organic Chemistry Tutor','Khan Academy','John Estes Math','Math CAN Be Easy'],materials:['Calc I Notes - Chapter 3','Calc I Notes - Chapter 4','Calc I Notes - Chapter 5','Calc I Notes - Chapters 1 and 2']}],
   settings:{availability:{Monday:2,Tuesday:2.5,Wednesday:2,Thursday:2.5,Friday:2,Saturday:2.5,Sunday:2.5},mainColor:'#FFFFFF',auto:true},
   quick:[],done:{},swLog:{},view:'dashboard',current:null,weekOff:0,subWeekOff:0,subTab:'schedule',editing:null,plannerCollapsed:false,editTopics:null};
   save();
+}
+// Repair old saved data so a missing field never blanks the page
+if(S && typeof S==='object'){
+  if(!Array.isArray(S.subjects)) S.subjects=[];
+  if(!S.settings || typeof S.settings!=='object') S.settings={};
+  if(!S.settings.availability || typeof S.settings.availability!=='object') S.settings.availability={Monday:2,Tuesday:2.5,Wednesday:2,Thursday:2.5,Friday:2,Saturday:2.5,Sunday:2.5};
+  ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].forEach(function(d){ if(typeof S.settings.availability[d]!=='number') S.settings.availability[d]=2; });
+  if(typeof S.settings.mainColor!=='string' || !/^#[0-9a-fA-F]{6}$/.test(S.settings.mainColor)) S.settings.mainColor='#FFFFFF';
+  if(!Array.isArray(S.quick)) S.quick=[];
+  if(!S.done || typeof S.done!=='object') S.done={};
+  if(!S.swLog || typeof S.swLog!=='object') S.swLog={};
+  if(typeof S.view!=='string') S.view='dashboard';
+  if(typeof S.weekOff!=='number') S.weekOff=0;
+  if(typeof S.subWeekOff!=='number') S.subWeekOff=0;
+  if(typeof S.subTab!=='string') S.subTab='schedule';
+  if(typeof S.plannerCollapsed!=='boolean') S.plannerCollapsed=false;
+  if(!('editing' in S)) S.editing=null;
+  if(!Array.isArray(S.editTopics) && S.editTopics!==null) S.editTopics=null;
+  S.subjects.forEach(function(sub){
+    if(!sub || typeof sub!=='object') return;
+    if(!Array.isArray(sub.topics)) sub.topics=[];
+    sub.topics=sub.topics.map(function(tt){
+      if(typeof tt==='string') return norm(tt);
+      if(tt && typeof tt==='object' && typeof tt.clean==='string') return tt;
+      if(tt && typeof tt==='object' && typeof tt.raw==='string') return norm(tt.raw);
+      return norm(String(tt||'Topic'));
+    });
+    if(!Array.isArray(sub.materials)) sub.materials=[];
+    if(!Array.isArray(sub.links)) sub.links=[];
+    if(!sub.created) sub.created=fmt(new Date());
+    if(!sub.target) sub.target=fmt(ad(new Date(),30));
+    if(!sub.id) sub.id='s'+Date.now()+Math.floor(Math.random()*1000);
+    if(!sub.name) sub.name='Untitled Plan';
+  });
+  if(S.view==='subject' && !S.subjects.some(function(s){return s.id===S.current;})) S.view='dashboard';
+  if(S.view==='subject' || S.view==='edit') S.view='dashboard';
 }
 if(S.settings && S.settings.mainColor && S.settings.mainColor.toLowerCase()==='#0b0012'){ S.settings.mainColor='#FFFFFF'; save(); }
 function save(){ try{localStorage.setItem('ths_v5',JSON.stringify(S))}catch(e){ alert('Storage is full — that file is too big to save in the browser. Try a smaller file, or just add the file name.'); } }
@@ -90,7 +126,7 @@ function norm(raw){
   let clean=raw.trim().replace(/\b\w/g,c=>c.toUpperCase());
   return {raw:raw.trim(),clean,level:'Moderate',detail:''};
 }
-function availFor(date){ return S.settings.availability[weekdayName(date)]||0; }
+function availFor(date){ try{ return (S.settings && S.settings.availability && S.settings.availability[weekdayName(date)])||0; }catch(e){ return 0; } }
 function scheduleFor(sub){
   let st=pd(sub.created), en=pd(sub.target), out=[];
   let ordered=sub.topics.filter(t=>t.clean!=='Derivatives');
@@ -136,7 +172,7 @@ function hexRgb(hex){ hex=hex.replace('#',''); if(hex.length===3) hex=hex.split(
 function lum(hex){ let [r,g,b]=hexRgb(hex); return (0.299*r+0.587*g+0.114*b)/255; }
 function mixHex(hex,target,amt){ let [r,g,b]=hexRgb(hex); let [tr,tg,tb]=target; let nr=Math.round(r+(tr-r)*amt), ng=Math.round(g+(tg-g)*amt), nb=Math.round(b+(tb-b)*amt); return '#'+[nr,ng,nb].map(v=>v.toString(16).padStart(2,'0')).join(''); }
 function applyThemeFromSettings(){
-  let hex=(S.settings.mainColor||'#FFFFFF').trim();
+  let hex=((S.settings && S.settings.mainColor)||'#FFFFFF').trim();
   if(!/^#[0-9a-fA-F]{6}$/.test(hex)) hex='#FFFFFF';
   let isLight=lum(hex)>0.55;
   let root=document.documentElement.style;
@@ -171,7 +207,7 @@ function applyThemeFromSettings(){
   document.body.style.background=hex;
   document.body.style.color=isLight?'#1c2f2a':'#f2f5f3';
 }
-function render(){ applyThemeFromSettings(); let app=document.getElementById('app'); if(S.view==='add'||S.view==='edit') return app.innerHTML=editView(); if(S.view==='settings') return app.innerHTML=settingsView(); if(S.view==='subject') return app.innerHTML=subjectView(); return app.innerHTML=dashView(); }
+function render(){ let app=document.getElementById('app'); try{ applyThemeFromSettings(); if(S.view==='add'||S.view==='edit') return app.innerHTML=editView(); if(S.view==='settings') return app.innerHTML=settingsView(); if(S.view==='subject') return app.innerHTML=subjectView(); return app.innerHTML=dashView(); }catch(e){ console.error(e); app.innerHTML='<div class="card"><h2 style="margin:0">Something went wrong loading your saved data</h2><p class="muted">Your old saved data could not be read. You can keep your plans by going back to the dashboard, or clear just the saved data to start fresh.</p><div class="row"><button class="btn primary" onclick="S.view=\'dashboard\';S.current=null;save();render()">Go to Dashboard</button><button class="btn" onclick="if(confirm(\'Clear all saved data? This deletes your plans on this browser.\')){localStorage.removeItem(\'ths_v5\');location.reload()}">Clear saved data</button></div><p class="muted small">'+esc(String(e && e.message || e))+'</p></div>'; } }
 function editSub(id){ let sub=S.subjects.find(s=>s.id===id); S.editing=id; S.editTopics=sub.topics.map(t=>({...t})); S.view='edit'; save(); render(); }
 function openSubject(id){ S.current=id; S.view='subject'; S.subTab='schedule'; S.subWeekOff=0; save(); render(); }
 function delSub(id){ if(!confirm('Delete this subject?')) return; S.subjects=S.subjects.filter(s=>s.id!==id); if(S.current===id) S.current=null; S.view='dashboard'; save(); render(); }
@@ -273,6 +309,6 @@ function savePlan(){
   if(S.editing){ let sub=S.subjects.find(s=>s.id===S.editing); sub.name=name; sub.target=target; sub.mode=mode; sub.difficulty=diff; sub.prompt=prompt; sub.topics=topics; sub.preferredChannels=chans; S.editing=null; S.editTopics=null; save(); openSubject(sub.id); return; }
   let sub={id:'s'+Date.now(),name,target,mode,difficulty:diff,prompt,topics,created:fmt(new Date()),preferredChannels:chans,materials:S._tempMats||[],links:S._tempLinks||[]}; S._tempMats=[]; S._tempLinks=[]; S.subjects.push(sub); S.current=sub.id; S.view='subject'; save(); render();
 }
-if(!S.subjects.length && S.view==='dashboard') S.view='add';
+if(!S.subjects) S.subjects=[]; if(!S.subjects.length && S.view==='dashboard') S.view='add';
 render();
 </script></body></html>

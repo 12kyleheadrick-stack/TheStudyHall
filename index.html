@@ -1,4 +1,310 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>AI Smart Study Planner</title></head>
-<body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TheStudyHall - Smart Study Planner</title>
+<meta name="description" content="TheStudyHall - minimal smart study planner. Add topics, get a plan, watch, practice, review.">
+<style>
+:root{--bg:#dbe7e5;--card:#c9d6d2;--card2:#dde8e5;--text:#16202a;--muted:#5a6b68;--line:#b8c8c4;--accent:#2f6fed;--accent2:#00a88a;--radius:14px}
+*{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--accent)} button{font-family:inherit;cursor:pointer}
+.topbar{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.logo{font-weight:800;font-size:20px} .logo span{color:var(--accent)}
+.pill{border:1px solid var(--line);background:var(--card2);color:var(--text);padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600}
+.pill.active{background:var(--accent);border-color:var(--accent);color:#fff} .pill.small{padding:6px 10px;font-size:13px} .pill.ghost{background:transparent}
+.wrap{max-width:1280px;margin:0 auto;padding:16px}
+.progress-wrap{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.progress-top{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)} .progress-top b{color:var(--text)}
+.bar{height:10px;background:rgba(0,0,0,.12);border-radius:999px;overflow:hidden;margin-top:10px} .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%}
+.dash{display:grid;grid-template-columns:1fr 330px;gap:16px;align-items:start;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px} .card h3{margin:0 0 10px;font-size:16px} .card h4{margin:14px 0 6px;font-size:14px}
+.muted{color:var(--muted);font-size:13px;line-height:1.5} .small{font-size:12px;color:var(--muted)}
+input,textarea,select{width:100%;background:#fff;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font-size:14px} textarea{min-height:90px;resize:vertical}
+label{font-size:13px;font-weight:700;display:block;margin:12px 0 6px} .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.subject-card{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.weekbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0} .week-label{font-weight:700;font-size:14px;background:var(--card2);border:1px solid var(--line);padding:8px 12px;border-radius:999px}
+.daybar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0} .day-pill{border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:8px 12px;font-size:13px;text-align:center;cursor:pointer} .day-pill.today{background:var(--accent);color:#fff;border-color:var(--accent)}
+.session{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:var(--card2)} .session h4{margin:0 0 6px}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;background:#dbe7e5;color:#334155} .badge.watch{background:#dbeafe;color:#1d4ed8} .badge.practice{background:#fef3c7;color:#92400e} .badge.review{background:#d1fae5;color:#065f46}
+.video{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#fff}
+.stopwatch-box{position:sticky;top:58px;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;text-align:center;margin:16px 0}
+.stopwatch{font-size:42px;font-weight:800;line-height:1}
+.week-marker{margin:28px 0 14px;text-align:center;font-weight:800;letter-spacing:.06em;font-size:13px;text-transform:uppercase;display:flex;align-items:center;gap:12px} .week-marker:before,.week-marker:after{content:"";flex:1;height:1px;background:var(--line)}
+.day-section{scroll-margin-top:160px;margin:0 0 18px} .day-head{font-weight:800;font-size:16px;margin:0 0 8px} .day-head span{font-weight:600;color:var(--muted);font-size:13px;margin-left:6px}
+.planner{position:sticky;top:74px} .planner-item{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;background:var(--card2);display:flex;gap:8px;align-items:flex-start}
+.q{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:var(--card2)} .q button{width:100%;text-align:left;background:#fff;border:1px solid var(--line);color:var(--text);padding:9px 10px;border-radius:10px;margin:5px 0} .q button.correct{border-color:#22c55e;background:#dcfce7} .q button.wrong{border-color:#ef4444;background:#fee2e2}
+.hidden{display:none!important} input[type=color]{width:56px;height:38px;padding:2px} input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+@media(max-width:950px){.dash{grid-template-columns:1fr}.planner{position:static}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="logo">The<span>StudyHall</span> <span class="small" style="font-weight:600">Smart Study Planner</span></div><div class="row"><button class="pill active" id="navDash" onclick="showView('dashboard')">Dashboard</button><button class="pill" id="navThemes" onclick="showView('themes')">Themes</button><button class="pill" id="navSettings" onclick="showView('settings')">Settings</button><button class="pill ghost" onclick="openAdd()">+ Add Plan</button></div></div>
+
+<div class="wrap">
+<!-- DASHBOARD -->
+<div id="view-dashboard">
+  <div class="progress-wrap"><div class="progress-top"><span><b id="hoursDone">0h done</b> / <span id="hoursTotal">0h total</span> — <b id="pct">0%</b></span><span id="planMeta" class="small"></span></div><div class="bar"><i id="progressBar"></i></div></div>
+  <div class="dash">
+    <div>
+      <div class="row" style="justify-content:space-between;margin-top:4px"><h3 style="margin:0">Your Subjects</h3><button class="pill small" onclick="openAdd()">+ Add Plan</button></div>
+      <div id="subjectList"></div>
+      <div id="noSubjects" class="card hidden"><h3>No plan yet</h3><p class="muted">Add your first subject to see your Dashboard + Planner. No topics are pre-filled — everything comes from what you type.</p><button class="pill active" onclick="openAdd()">Add Plan</button></div>
+    </div>
+    <div class="planner card">
+      <div class="row" style="justify-content:space-between"><h3 style="margin:0">Planner</h3><span class="small" id="plannerDate"></span></div>
+      <p class="small" id="plannerSummary"></p>
+      <div class="weekbar"><button class="pill small" onclick="plannerToday()">Today</button><button class="pill small" onclick="changePlannerWeek(-1)">&lt;</button><span class="week-label" id="plannerWeekLabel">Week of —</span><button class="pill small" onclick="changePlannerWeek(1)">&gt;</button></div>
+      <div class="daybar" id="plannerDayBar"></div>
+      <h4>Today</h4><div id="plannerToday"></div>
+      <h4>Tomorrow / Up Next</h4><div id="plannerTomorrow"></div>
+      <h4>Quick Add</h4><input id="quickInput" placeholder="Add a quick task for today..."><button class="pill active" style="margin-top:8px" onclick="addQuick()">Add</button>
+      <div id="plannerQuick"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD / EDIT -->
+<div id="view-add" class="hidden">
+  <div class="card"><h3 id="addTitle">Add Plan</h3><p class="muted">Add what you need to study. No topics are pre-filled. The planner will clean up topic names and build Watch / Practice / Review for each day. Easy topics first, harder later, derivatives in the final days.</p>
+  <label>Plan / Subject name</label><input id="planName" placeholder="e.g. Algebra Prep for Calc 2">
+  <label>Target date</label><input id="targetDate" type="date" value="2027-01-08">
+  <label>TOPICS — ENTER A COMMA-SEPARATED LIST</label><textarea id="topicsInput" placeholder="evaluating with messy inputs, manipulating fractions, logs, ln, e, exponent manipulation"></textarea><p class="small">Example: “evaluating with messy inputs” → <b>Evaluating Functions • Moderate — fractions, decimals, negatives</b>. Videos and practice use the cleaned-up topic.</p>
+  <label>Hours per day you can study</label><input id="hoursPerDay" type="number" value="2" min="0.5" step="0.5">
+  <div class="row" style="margin-top:12px"><button class="pill active" onclick="saveSubject()">Save Plan</button><button class="pill" onclick="showView('dashboard')">Cancel</button></div>
+  </div>
+</div>
+
+<!-- SUBJECT PAGE -->
+<div id="view-subject" class="hidden">
+  <button class="pill small" onclick="showView('dashboard')">← Dashboard</button>
+  <div class="row" style="justify-content:space-between;margin-top:12px"><h2 id="subjTitle" style="margin:0">Subject</h2><div class="row"><button class="pill small" onclick="editCurrent()">✎ Edit</button><button class="pill small" onclick="deleteCurrent()">🗑 Delete</button></div></div>
+  <div class="progress-wrap" style="margin-top:12px"><div class="progress-top"><span><b id="subjHours">0h done</b> / <span id="subjTotal">0h total</span> — <b id="subjPct">0%</b></span></div><div class="bar"><i id="subjBar"></i></div></div>
+  <!-- STOPWATCH AT TOP -->
+  <div class="stopwatch-box"><h3 style="margin:0 0 6px">Stopwatch</h3><div class="stopwatch" id="swTime">00:00</div><p class="small" id="swStatus">No session selected for this subject • idle</p><p class="small" id="swLogged">Logged today for this subject: 00:00 • Time counts toward this subject and total Dashboard progress.</p><div class="row" style="justify-content:center"><button class="pill active" id="swStartBtn" onclick="swToggle()">▶ Start</button><button class="pill" onclick="swBreak()">☕ Take a break</button><button class="pill" onclick="swReset()">↺ Reset</button></div></div>
+
+  <div class="card"><h3>Weeks</h3><div class="weekbar"><button class="pill" onclick="goTodaySubject()">Today</button><button class="pill" onclick="changeSubjectWeek(-1)">&lt;</button><span class="week-label" id="subjWeekLabel">Week of —</span><button class="pill" onclick="changeSubjectWeek(1)">&gt;</button></div>
+  <h4>Days</h4><div class="daybar" id="subjDayBar"></div>
+  <p class="small">Days are scrollable below — click a day pill to jump to that day. A marker shows when you enter a new week.</p></div>
+
+  <div id="scrollDays"></div>
+  <button class="pill" style="width:100%;margin:12px 0" onclick="loadMoreWeeks()">Load more weeks</button>
+
+  <div class="card"><h3>Videos</h3><p class="muted">Direct YouTube search links only, picked from the cleaned topic + difficulty. No fake video IDs. Use Settings to set your preferred YouTubers.</p><div id="subjVideos"></div></div>
+</div>
+
+<!-- THEMES -->
+<div id="view-themes" class="hidden"><div class="card"><h3>Themes</h3><p class="muted">Pick a scheme or use the RGB color picker. Text stays readable automatically.</p><div class="row"><button class="pill" onclick="setTheme('light')">Light</button><button class="pill" onclick="setTheme('dark')">Dark</button><button class="pill" onclick="setTheme('blue')">Blue</button><button class="pill" onclick="setTheme('green')">Green</button></div><label>Accent color (RGB picker)</label><input type="color" id="accentPicker" value="#2f6fed" oninput="setAccent(this.value)"><label>Background color</label><input type="color" id="bgPicker" value="#dbe7e5" oninput="setBg(this.value)"><div class="row" style="margin-top:12px"><button class="pill active" onclick="autoAccent()">Auto accent for readability</button><span class="small">Auto picks an accent that stays readable on your background.</span></div></div></div>
+
+<!-- SETTINGS -->
+<div id="view-settings" class="hidden"><div class="card"><h3>YouTube Channel Preferences</h3><p class="muted">Only these channels are preferred when picking videos. One per line. Leave blank to use defaults.</p><label>Preferred YouTubers (one per line)</label><textarea id="ytInput" placeholder="The Organic Chemistry Tutor"></textarea><button class="pill active" onclick="saveYT()">Save YouTube Preferences</button><p class="small" id="ytSaved"></p></div><div class="card" style="margin-top:16px"><h3>Data</h3><p class="muted">This GitHub Pages version saves in your browser (localStorage). It does not sync across devices.</p><button class="pill" onclick="clearAll()">Clear all data</button></div><div class="card" style="margin-top:16px"><h3>About</h3><p class="muted">TheStudyHall — add topics, get a plan, watch, practice, review. Dashboard has your subjects on the left and Planner on the right. Subject pages have Stopwatch at the top, scrollable days, and a week marker when you enter a new week.</p></div></div>
+
+</div>
+<script>
+let state = JSON.parse(localStorage.getItem('tsh_v4')||'null') || {subjects:[], yt:["The Organic Chemistry Tutor"], done:{}, quick:[], plannerOffset:0, subjOffset:0, editingId:null, currentId:null, weeksToShow:2, log:{}};
+function save(){ localStorage.setItem('tsh_v4', JSON.stringify(state)); }
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function parseDate(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+function iso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function startOfWeek(d){ const x=new Date(d); const day=(x.getDay()+6)%7; x.setDate(x.getDate()-day); x.setHours(0,0,0,0); return x; }
+function fmt(d){ return d.toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
+function fmtFull(d){ return d.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}); }
+function today(){ const d=new Date(); d.setHours(0,0,0,0); return d; }
+function normalizeTopic(raw){
+  const orig=raw.trim(); if(!orig) return null; let low=orig.toLowerCase(); let diff='Medium', detail='';
+  if(low.includes('messy inputs')||/messy.*input/.test(low)){ diff='Moderate'; detail='fractions, decimals, negatives'; }
+  else if(/moderate|medium|mid-level/.test(low)) diff='Moderate';
+  else if(/easy|basic|simple|intro|beginner/.test(low)) diff='Easy';
+  else if(/hard|advanced|challenging/.test(low)) diff='Hard';
+  let title=orig;
+  if(/evaluat/.test(low)&&/function|messy|input|plug|f\(/.test(low)) title='Evaluating Functions';
+  else if(/rational/.test(low)) title='Simplifying Rational Expressions';
+  else if(/fraction/.test(low)) title='Working with Fractions';
+  else if(/\blog\b|ln|logarithm/.test(low)) title='Logarithms and Natural Log';
+  else if(/exponent/.test(low)) title='Exponent Rules';
+  else if(/derivat/.test(low)) title='Derivatives';
+  else if(/simplif/.test(low)) title='Simplifying Expressions';
+  else if(/e\^|exponential/.test(low)) title='Exponential Functions';
+  title=title.replace(/^\w/,c=>c.toUpperCase());
+  return {orig, title, diff, detail: detail|| (diff==='Moderate'?'fractions, decimals, negatives':'')};
+}
+function sortedTopics(subj){
+  const order={Easy:0, Medium:1, Moderate:1, Hard:2};
+  return [...subj.topics].sort((a,b)=> (order[a.diff]||1)-(order[b.diff]||1) || (a.title==='Derivatives'?1:0)-(b.title==='Derivatives'?1:0));
+}
+function sessionsForDay(subj, date){
+  const start=today(); const end=parseDate(subj.targetDate); if(date<start||date>end) return [];
+  const topics=sortedTopics(subj); if(!topics.length) return [];
+  const totalDays=Math.max(1, Math.round((end-start)/86400000)+1);
+  const idx=Math.round((date-start)/86400000);
+  const isDerivDay = idx >= totalDays-4;
+  let topic;
+  if(isDerivDay && topics.some(t=>t.title==='Derivatives')) topic=topics.find(t=>t.title==='Derivatives');
+  else { const nonDeriv=topics.filter(t=>t.title!=='Derivatives'); topic=nonDeriv.length? nonDeriv[idx % nonDeriv.length] : topics[idx % topics.length]; }
+  const base=subj.id+'|'+iso(date)+'|'+topic.title;
+  return [
+    {id:base+'|Watch', type:'Watch', label:'Watch: '+topic.title, mins:50, topic},
+    {id:base+'|Practice', type:'Practice', label:'Practice: '+topic.title, mins:40, topic},
+    {id:base+'|Review', type:'Review', label:'Review: '+topic.title, mins:30, topic},
+  ];
+}
+function allSessions(subj){ const out=[]; const s=today(), e=parseDate(subj.targetDate); for(let d=new Date(s); d<=e; d=addDays(d,1)){ out.push(...sessionsForDay(subj,d).map(x=>({...x,date:iso(d)}))); } return out; }
+function videosFor(topic){
+  let chans = state.yt.filter(Boolean); if(chans.length<3){ const defs=["The Organic Chemistry Tutor","Professor Leonard","Khan Academy"]; for(const d of defs){ if(!chans.includes(d)) chans.push(d); if(chans.length>=3) break; } }
+  return chans.slice(0,3).map(c=>({channel:c, title: topic.title+' — '+c, url:'https://www.youtube.com/results?search_query='+encodeURIComponent(c+' '+topic.title)}));
+}
+function seed(str){ let h=0; for(let i=0;i<str.length;i++) h=(h*31+str.charCodeAt(i))>>>0; return h; }
+function rnd(seedVal){ let x=seedVal||1; return ()=>{ x=(x*1103515245+12345)&0x7fffffff; return x/0x7fffffff; }; }
+function problemsFor(topic, dateStr){
+  const r=rnd(seed(topic.title+dateStr)); const a=2+Math.floor(r()*7), b=2+Math.floor(r()*7), c=-5+Math.floor(r()*11);
+  const qs=[];
+  if(topic.title==='Evaluating Functions'){
+    qs.push({q:`If f(x) = ${a}x + ${c}, what is f(${b})?`, opts:[String(a*b+c), String(a*b-c), String(a+b+c), String(a*b)], ans:0, concept:0});
+    qs.push({q:`If f(x) = ${a}x² + ${b}x + ${c}, what is f(2)?`, opts:[String(a*4+b*2+c), String(a*4+b*2-c), String(a*2+b*2+c), String(a*4)], ans:0, concept:0});
+    qs.push({q:`Conceptual: When you evaluate f(3), what do you replace?`, opts:['Every x with 3','Every 3 with x','Only the first x','Nothing — you solve for x'], ans:0, concept:1});
+  } else if(topic.title.includes('Logarithm')){
+    qs.push({q:`What is log₂(${Math.pow(2,3)})?`, opts:['3','2','8','6'], ans:0, concept:0});
+    qs.push({q:`What is ln(e^${a})?`, opts:[String(a),'e','1','0'], ans:0, concept:0});
+    qs.push({q:`Conceptual: log_b(x) asks…`, opts:['What power of b gives x','What is b times x','What is b divided by x','What is x squared'], ans:0, concept:1});
+  } else if(topic.title.includes('Exponent')){
+    qs.push({q:`Simplify: x^${a} · x^${b}`, opts:[`x^${a+b}`,`x^${a*b}`,`x^${a-b}`,`x^${a}`], ans:0, concept:0});
+    qs.push({q:`Simplify: (x^${a})^${b}`, opts:[`x^${a*b}`,`x^${a+b}`,`x^${a}`,`x^${b}`], ans:0, concept:0});
+    qs.push({q:`Conceptual: What does x⁻¹ mean?`, opts:['1/x','-x','0','x'], ans:0, concept:1});
+  } else if(topic.title==='Derivatives'){
+    qs.push({q:`Derivative of ${a}x² + ${b}x?`, opts:[`${2*a}x + ${b}`,`${a}x + ${b}`,`${2*a}x`,`${a}x²`], ans:0, concept:0});
+    qs.push({q:`Derivative of x^${a}?`, opts:[`${a}x^${a-1}`,`x^${a-1}`,`${a}x^${a}`,`0`], ans:0, concept:0});
+    qs.push({q:`Conceptual: A derivative gives…`, opts:['Instantaneous rate / slope','Area under a curve','The original function','An average'], ans:0, concept:1});
+  } else if(topic.title.includes('Fraction')){
+    qs.push({q:`What is 1/${a} + 1/${b}? (common denominator)`, opts:[`${a+b}/${a*b}`,`2/${a+b}`,`1/${a+b}`,`${a*b}/${a+b}`], ans:0, concept:0});
+    qs.push({q:`Simplify: (${a}/${b}) ÷ (${b}/${a})`, opts:[`${a*a}/${b*b}`,`1`,`${a}/${b}`,`${b}/${a}`], ans:0, concept:0});
+    qs.push({q:`Conceptual: To add fractions you need…`, opts:['A common denominator','A common numerator','To multiply tops only','To flip both'], ans:0, concept:1});
+  } else {
+    qs.push({q:`Simplify: ${a}(${b}x + ${c})`, opts:[`${a*b}x + ${a*c}`,`${a*b}x + ${c}`,`${a}x + ${c}`,`${b}x + ${c}`], ans:0, concept:0});
+    qs.push({q:`Solve: ${a}x + ${c} = ${a*b+c}. What is x?`, opts:[String(b),String(b+1),String(b-1),String(a)], ans:0, concept:0});
+    qs.push({q:`Conceptual: What does simplifying mean?`, opts:['Rewrite in a simpler equivalent form','Change the value','Remove all variables','Guess the answer'], ans:0, concept:1});
+  }
+  return qs;
+}
+function showView(v){
+  ['dashboard','add','subject','themes','settings'].forEach(x=>document.getElementById('view-'+x).classList.toggle('hidden', x!==v));
+  document.querySelectorAll('.topbar .pill').forEach(b=>b.classList.remove('active'));
+  if(v==='dashboard') document.getElementById('navDash').classList.add('active');
+  if(v==='themes') document.getElementById('navThemes').classList.add('active');
+  if(v==='settings') document.getElementById('navSettings').classList.add('active');
+  if(v==='dashboard') renderDashboard();
+  if(v==='settings') document.getElementById('ytInput').value=state.yt.join('\n');
+}
+function openAdd(){ state.editingId=null; document.getElementById('addTitle').textContent='Add Plan'; document.getElementById('planName').value=''; document.getElementById('targetDate').value='2027-01-08'; document.getElementById('topicsInput').value=''; document.getElementById('hoursPerDay').value=2; showView('add'); }
+function editCurrent(){ const s=state.subjects.find(x=>x.id===state.currentId); if(!s) return; state.editingId=s.id; document.getElementById('addTitle').textContent='Edit Plan'; document.getElementById('planName').value=s.name; document.getElementById('targetDate').value=s.targetDate; document.getElementById('topicsInput').value=s.topics.map(t=>t.orig).join(', '); document.getElementById('hoursPerDay').value=s.hoursPerDay||2; showView('add'); }
+function saveSubject(){
+  const name=document.getElementById('planName').value.trim()||'My Study Plan';
+  const targetDate=document.getElementById('targetDate').value||'2027-01-08';
+  const raw=document.getElementById('topicsInput').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const topics=raw.map(normalizeTopic).filter(Boolean);
+  if(!topics.length){ alert('Add at least one topic — comma-separated.'); return; }
+  const hoursPerDay=parseFloat(document.getElementById('hoursPerDay').value)||2;
+  if(state.editingId){ const s=state.subjects.find(x=>x.id===state.editingId); s.name=name; s.targetDate=targetDate; s.topics=topics; s.hoursPerDay=hoursPerDay; }
+  else state.subjects.push({id:uid(), name, targetDate, topics, hoursPerDay});
+  save(); state.editingId=null; showView('dashboard');
+}
+function deleteCurrent(){ if(!confirm('Delete this subject?')) return; state.subjects=state.subjects.filter(x=>x.id!==state.currentId); save(); showView('dashboard'); }
+function renderDashboard(){
+  const totalSessions=state.subjects.flatMap(allSessions); const doneCount=totalSessions.filter(s=>state.done[s.id]).length;
+  const doneHrs=totalSessions.filter(s=>state.done[s.id]).reduce((a,s)=>a+s.mins,0)/60; const totalHrs=totalSessions.reduce((a,s)=>a+s.mins,0)/60;
+  const pct=totalHrs? Math.round(doneHrs/totalHrs*100):0;
+  document.getElementById('hoursDone').textContent=doneHrs.toFixed(1)+'h done'; document.getElementById('hoursTotal').textContent=totalHrs.toFixed(1)+'h total'; document.getElementById('pct').textContent=pct+'%'; document.getElementById('progressBar').style.width=pct+'%';
+  document.getElementById('planMeta').textContent = state.subjects.length? state.subjects.length+' subject(s) • '+totalSessions.length+' sessions' : '';
+  const list=document.getElementById('subjectList'); list.innerHTML='';
+  document.getElementById('noSubjects').classList.toggle('hidden', state.subjects.length>0);
+  state.subjects.forEach(s=>{
+    const sess=allSessions(s); const d=sess.filter(x=>state.done[x.id]).length; const dh=sess.filter(x=>state.done[x.id]).reduce((a,x)=>a+x.mins,0)/60; const th=sess.reduce((a,x)=>a+x.mins,0)/60; const p=th?Math.round(dh/th*100):0;
+    const div=document.createElement('div'); div.className='subject-card';
+    div.innerHTML=`<div class="row" style="justify-content:space-between"><b>${s.name}</b><span class="small">${s.targetDate} • ${dh.toFixed(1)}h / ${th.toFixed(1)}h — ${p}%</span></div><div class="bar"><i style="width:${p}%"></i></div><div class="row" style="margin-top:10px"><button class="pill small" onclick="editSubject('${s.id}')">Edit</button><button class="pill small" onclick="deleteSubject('${s.id}')">Delete</button><button class="pill small active" onclick="openSubject('${s.id}')">View Schedule</button></div>`;
+    list.appendChild(div);
+  });
+  renderPlanner();
+}
+function editSubject(id){ state.editingId=id; const s=state.subjects.find(x=>x.id===id); document.getElementById('addTitle').textContent='Edit Plan'; document.getElementById('planName').value=s.name; document.getElementById('targetDate').value=s.targetDate; document.getElementById('topicsInput').value=s.topics.map(t=>t.orig).join(', '); document.getElementById('hoursPerDay').value=s.hoursPerDay||2; showView('add'); }
+function deleteSubject(id){ if(!confirm('Delete this subject?')) return; state.subjects=state.subjects.filter(x=>x.id!==id); save(); renderDashboard(); }
+function renderPlanner(){
+  const t=today(); const tom=addDays(t,1);
+  document.getElementById('plannerDate').textContent=t.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  const weekStart=addDays(startOfWeek(t), state.plannerOffset*7); const weekEnd=addDays(weekStart,6);
+  document.getElementById('plannerWeekLabel').textContent='Week of '+fmt(weekStart)+' - '+fmt(weekEnd);
+  const dayBar=document.getElementById('plannerDayBar'); dayBar.innerHTML='';
+  for(let i=0;i<7;i++){ const d=addDays(weekStart,i); const has=state.subjects.some(s=>sessionsForDay(s,d).length); const b=document.createElement('button'); b.className='day-pill'+(iso(d)===iso(t)?' today':''); b.textContent=d.toLocaleDateString(undefined,{weekday:'short'})+' '+fmt(d)+(has?' •':''); b.onclick=()=>{ renderPlannerDay(d); }; dayBar.appendChild(b); }
+  const todaySess=state.subjects.flatMap(s=>sessionsForDay(s,t).map(x=>({...x,subj:s})));
+  const tomSess=state.subjects.flatMap(s=>sessionsForDay(s,tom).map(x=>({...x,subj:s})));
+  const doneToday=todaySess.filter(s=>state.done[s.id]).length;
+  document.getElementById('plannerSummary').textContent=`${(todaySess.reduce((a,s)=>a+s.mins,0)/60).toFixed(1)}h planned today • ${(todaySess.filter(s=>state.done[s.id]).reduce((a,s)=>a+s.mins,0)/60).toFixed(1)}h done`;
+  document.getElementById('plannerToday').innerHTML = todaySess.length? todaySess.map(s=>plannerRow(s)).join('') : '<p class="muted">Nothing scheduled — enjoy the break</p>';
+  document.getElementById('plannerTomorrow').innerHTML = tomSess.length? tomSess.map(s=>plannerRow(s)).join('') : '<p class="muted">Nothing scheduled tomorrow</p>';
+  document.getElementById('plannerQuick').innerHTML = state.quick.filter(q=>q.date===iso(t)).map(q=>`<div class="planner-item"><input type="checkbox" ${q.done?'checked':''} onchange="toggleQuick('${q.id}')"><span style="${q.done?'text-decoration:line-through;opacity:.6':''}">${q.text}</span><button class="pill small" onclick="delQuick('${q.id}')">✕</button></div>`).join('');
+}
+function plannerRow(s){ const done=state.done[s.id]; return `<div class="planner-item"><input type="checkbox" ${done?'checked':''} onchange="toggleSession('${s.id}')"><div><b>${s.subj.name}</b> — ${s.label} • ${s.mins} min • ${s.topic.title}<br><button class="pill small" onclick="openSubject('${s.subj.id}')">View</button></div></div>`; }
+function renderPlannerDay(d){ const sess=state.subjects.flatMap(s=>sessionsForDay(s,d).map(x=>({...x,subj:s}))); document.getElementById('plannerToday').innerHTML=`<b>${fmtFull(d)}</b><br>`+(sess.length? sess.map(plannerRow).join('') : '<p class="muted">Nothing scheduled — enjoy the break</p>'); }
+function plannerToday(){ state.plannerOffset=0; save(); renderPlanner(); renderPlannerDay(today()); }
+function changePlannerWeek(n){ state.plannerOffset+=n; save(); renderPlanner(); }
+function toggleSession(id){ state.done[id]=!state.done[id]; save(); renderDashboard(); if(state.currentId) renderSubject(state.currentId); }
+function addQuick(){ const v=document.getElementById('quickInput').value.trim(); if(!v) return; state.quick.push({id:uid(), text:v, date:iso(today()), done:false}); document.getElementById('quickInput').value=''; save(); renderPlanner(); }
+function toggleQuick(id){ const q=state.quick.find(x=>x.id===id); if(q) q.done=!q.done; save(); renderPlanner(); }
+function delQuick(id){ state.quick=state.quick.filter(x=>x.id!==id); save(); renderPlanner(); }
+
+// SUBJECT PAGE
+function openSubject(id){ state.currentId=id; state.subjOffset=0; state.weeksToShow=2; showView('subject'); renderSubject(id); }
+function goTodaySubject(){ state.subjOffset=0; save(); renderSubject(state.currentId); scrollToDay(today()); }
+function changeSubjectWeek(n){ state.subjOffset+=n; save(); renderSubject(state.currentId); }
+function loadMoreWeeks(){ state.weeksToShow+=2; renderSubject(state.currentId); }
+function scrollToDay(d){ const el=document.getElementById('day-'+iso(d)); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); }
+function renderSubject(id){
+  const s=state.subjects.find(x=>x.id===id); if(!s) return;
+  document.getElementById('subjTitle').textContent=s.name;
+  const sess=allSessions(s); const dh=sess.filter(x=>state.done[x.id]).reduce((a,x)=>a+x.mins,0)/60; const th=sess.reduce((a,x)=>a+x.mins,0)/60; const p=th?Math.round(dh/th*100):0;
+  document.getElementById('subjHours').textContent=dh.toFixed(1)+'h done'; document.getElementById('subjTotal').textContent=th.toFixed(1)+'h total'; document.getElementById('subjPct').textContent=p+'%'; document.getElementById('subjBar').style.width=p+'%';
+  const weekStart=addDays(startOfWeek(today()), state.subjOffset*7); const weekEnd=addDays(weekStart,6);
+  document.getElementById('subjWeekLabel').textContent='Week of '+fmt(weekStart)+' - '+fmt(weekEnd);
+  const dayBar=document.getElementById('subjDayBar'); dayBar.innerHTML='';
+  for(let i=0;i<7;i++){ const d=addDays(weekStart,i); const b=document.createElement('button'); b.className='day-pill'+(iso(d)===iso(today())?' today':''); b.textContent=d.toLocaleDateString(undefined,{weekday:'long'})+' '+fmt(d); b.onclick=()=>scrollToDay(d); dayBar.appendChild(b); }
+  // Scrollable days with week markers
+  const container=document.getElementById('scrollDays'); container.innerHTML='';
+  const startWeek=startOfWeek(today());
+  for(let w=0; w<state.weeksToShow; w++){
+    const ws=addDays(startWeek, w*7); const we=addDays(ws,6);
+    const marker=document.createElement('div'); marker.className='week-marker'; marker.textContent=`Week of ${fmt(ws)} - ${fmt(we)} • Week ${w+1}`; container.appendChild(marker);
+    for(let i=0;i<7;i++){
+      const d=addDays(ws,i); const daySess=sessionsForDay(s,d);
+      const sec=document.createElement('div'); sec.className='day-section'; sec.id='day-'+iso(d);
+      const isToday=iso(d)===iso(today()); const isTom=iso(d)===iso(addDays(today(),1));
+      sec.innerHTML=`<div class="day-head">${fmtFull(d)} <span>${isToday?'— Today':isTom?'— Tomorrow':''}</span></div>` + (daySess.length? daySess.map(sess=>sessionHTML(s,sess,d)).join('') : `<div class="card muted">No sessions — rest day</div>`);
+      container.appendChild(sec);
+    }
+  }
+  // Videos section
+  document.getElementById('subjVideos').innerHTML = s.topics.map(t=>`<div><b>${t.title} • ${t.diff}${t.detail?' — '+t.detail:''}</b><p class="small">You typed: “${t.orig}”</p>${videosFor(t).map(v=>`<div class="video"><b>${v.title}</b><p class="small">${v.channel} • Find on channel</p><a href="${v.url}" target="_blank" rel="noopener"><button class="pill small">Find on channel</button></a></div>`).join('')}</div>`).join('');
+}
+function sessionHTML(s, sess, date){
+  const done=state.done[sess.id]; const vids=videosFor(sess.topic);
+  return `<div class="session"><div class="row"><input type="checkbox" ${done?'checked':''} onchange="toggleSession('${sess.id}')"><span class="badge ${sess.type.toLowerCase()}">${sess.type}</span><b>${sess.label}</b><span class="small">• ${sess.mins} min • ${sess.topic.title}</span><button class="pill small" style="margin-left:auto" onclick="startSession('${s.id}','${sess.id}','${sess.label}')">Start</button></div>${sess.type==='Watch'? `<div>${vids.map(v=>`<div class="video"><b>${v.title}</b><p class="small">${v.channel} • Find on channel</p><a href="${v.url}" target="_blank" rel="noopener"><button class="pill small">Find on channel</button></a></div>`).join('')}</div>` : sess.type==='Practice'? `<div class="card" style="margin-top:10px"><b>Practice — ${sess.topic.title}</b><p class="small">Quiz/test-like • Different numbers daily • Harder topics get harder questions</p>${problemsFor(sess.topic, iso(date)).map((q,qi)=>`<div class="q"><b>${qi+1}. ${q.q}</b>${q.opts.map((o,oi)=>`<button onclick="this.classList.add(${oi===q.ans?'correct':'wrong'}); if(${oi!==q.ans}) this.style.opacity=.6">${o}</button>`).join('')}</div>`).join('')}</div>` : `<p class="small" style="margin-top:8px">Review: Re-do 2 Practice problems from memory, then explain the topic in your own words.</p>`}</div>`;
+}
+// STOPWATCH
+let swTimer=null, swElapsed=0, swRunning=false, swLabel='';
+function fmtSW(sec){ const m=Math.floor(sec/60), s=sec%60; return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'); }
+function startSession(subjId, sessId, label){ state.currentId=subjId; swLabel=label; document.getElementById('swStatus').textContent='Now: '+label; if(!swRunning) swToggle(); }
+function swToggle(){ if(swRunning){ clearInterval(swTimer); swRunning=false; document.getElementById('swStartBtn').textContent='▶ Start'; document.getElementById('swStatus').textContent='Paused'+(swLabel?' — '+swLabel:''); const key=iso(today())+'|'+(state.currentId||''); state.log[key]=(state.log[key]||0)+swElapsed; save(); updateSwLogged(); } else { swRunning=true; document.getElementById('swStartBtn').textContent='⏸ Pause'; swTimer=setInterval(()=>{ swElapsed++; document.getElementById('swTime').textContent=fmtSW(swElapsed); },1000); } }
+function swBreak(){ if(swRunning){ clearInterval(swTimer); swRunning=false; document.getElementById('swStartBtn').textContent='▶ Start'; } document.getElementById('swStatus').textContent='On a break — take a breath, then Start again.'; }
+function swReset(){ if(swRunning) clearInterval(swTimer); swRunning=false; swElapsed=0; document.getElementById('swTime').textContent='00:00'; document.getElementById('swStartBtn').textContent='▶ Start'; document.getElementById('swStatus').textContent='No session selected for this subject • idle'; }
+function updateSwLogged(){ const key=iso(today())+'|'+(state.currentId||''); document.getElementById('swLogged').textContent='Logged today for this subject: '+fmtSW(state.log[key]||0)+' • Time counts toward this subject and total Dashboard progress.'; }
+// THEMES
+function setTheme(name){ const themes={light:{bg:'#dbe7e5',card:'#c9d6d2',text:'#16202a',accent:'#2f6fed'}, dark:{bg:'#0f1115',card:'#171a21',text:'#f2f3f5',accent:'#7c5cff'}, blue:{bg:'#dbeafe',card:'#bfdbfe',text:'#0f172a',accent:'#2563eb'}, green:{bg:'#dcfce7',card:'#bbf7d0',text:'#052e16',accent:'#16a34a'}}; const t=themes[name]||themes.light; applyTheme(t); }
+function applyTheme(t){ const r=document.documentElement.style; r.setProperty('--bg',t.bg); r.setProperty('--card',t.card); r.setProperty('--text',t.text); r.setProperty('--accent',t.accent); document.getElementById('bgPicker').value=t.bg; document.getElementById('accentPicker').value=t.accent; }
+function setAccent(v){ document.documentElement.style.setProperty('--accent',v); }
+function setBg(v){ document.documentElement.style.setProperty('--bg',v); }
+function autoAccent(){ const bg=document.getElementById('bgPicker').value; const r=parseInt(bg.slice(1,3),16), g=parseInt(bg.slice(3,5),16), b=parseInt(bg.slice(5,7),16); const lum=(0.299*r+0.587*g+0.114*b)/255; const accent=lum>0.6?'#1d4ed8':'#7c5cff'; setAccent(accent); document.getElementById('accentPicker').value=accent; }
+function saveYT(){ state.yt=document.getElementById('ytInput').value.split('\n').map(s=>s.trim()).filter(Boolean); save(); document.getElementById('ytSaved').textContent='Saved: '+(state.yt.join(', ')||'defaults'); renderDashboard(); }
+function clearAll(){ if(!confirm('Clear all data?')) return; localStorage.removeItem('tsh_v4'); location.reload(); }
+if(state.subjects.length) showView('dashboard'); else { showView('add'); document.getElementById('addTitle').textContent='Add Plan — start here'; }
+renderDashboard(); updateSwLogged();
+</script>
+</body>
+</html>

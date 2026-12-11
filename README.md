@@ -1,26 +1,17 @@
-# AI Smart Study Planner
+# TheStudyHall
 
-Calc 1 algebra prep for Calc 2 - Dec 10 to Jan 8.
+Minimal smart study planner. Add topics, get a plan, watch, practice, review.
 
-## Features
-- Top progress bar: Xh done / Yh total + percent
-- Weeks 1-5, chronological Dec 10 - Jan 8
-- Videos (direct YouTube watch links only, verified IDs), 18 practice problems
-- Flashcards (left, sticky) - Previous / Flip / Next / Shuffle
-- Optional Mini Quizzes (right, sticky)
-- Stopwatch + Break length + Take a Break
-- Availability - Recommended = Remaining / Days Left, Current Avg = availability avg
-- Themes - collapsible Themes button with RGB wheel + hex + presets. Single accent = chosen color. All text auto-adjusts contrast.
+Live site: https://12kyleheadrick-stack.github.io/TheStudyHall/
 
-## Saving
-GitHub Pages version saves in your browser (localStorage). No shared database.
+## What is in this version
+- Dashboard: progress bar on top, subject cards below, Planner on the side (Today / Tomorrow / This Week / Quick Add)
+- Subject page: Stopwatch at the TOP (sticky), scrollable days, week marker when you enter a new week
+- Topics: enter a COMMA-SEPARATED LIST — e.g. "evaluating with messy inputs, manipulating fractions, logs, ln, e"
+- Videos: 3 per topic, direct YouTube search links for your preferred YouTubers, no fake video IDs
+- Practice: quiz/test-like, different numbers daily, harder topics get harder questions
+- Themes: full RGB picker + Auto accent for readability
+- No pre-filled topics, no recommended hours, starts on Add Plan if no plan
 
-## Run locally
-npm install
-npm run dev
-
-## Publish to GitHub Pages
-1. Create a new repo on github.com (e.g. study-planner), do not add a README there.
-2. git init, git add ., git commit -m 'Add study planner', git branch -M main, git remote add origin https://github.com/YOUR-USERNAME/study-planner.git, git push -u origin main
-3. In repo: Settings -> Pages -> Build and deployment -> Source: GitHub Actions
-4. Site will be at https://YOUR-USERNAME.github.io/study-planner/
+## Data
+This GitHub Pages version saves in your browser (localStorage). It does not sync across devices.

@@ -1,0 +1,5 @@
+To enable auto-deploy:
+1. In your GitHub repo, click Add file > Create new file
+2. Name it: .github/workflows/deploy.yml
+3. Paste contents of deploy-github-pages.yml
+4. Settings > Pages > Source: GitHub Actions
